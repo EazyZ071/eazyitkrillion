@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>EazyIt Deep Dive</title>
+<meta name="claude:search" content="A trivia game where rarer answers score more, sinking a meter deeper into the sea. Players answer seven timed prompts and earn tokens. Dark navy and gold, Krillion-style.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--navy:#0a1430;--deep:#02050f;--gold:#f2c14e;--ink:#eef2ff;--teal:#26C2A3;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:linear-gradient(var(--navy),var(--deep));color:var(--ink);font:500 17px/1.45 Nunito,system-ui,sans-serif}
+main{max-width:30rem;margin:auto;padding:1.5rem 1rem}
+h1,h2{font-family:'Lilita One',Impact,sans-serif;font-weight:400;color:var(--gold);margin:0 0 .5rem}
+h1{font-size:2.6rem}
+input,button{font:800 1rem Nunito,system-ui,sans-serif;border-radius:10px;padding:.8rem;border:2px solid var(--gold)}
+input{width:100%;background:var(--deep);color:var(--ink);margin:.75rem 0}
+button{background:var(--gold);color:#0a1430;cursor:pointer;width:100%}
+.row{display:flex;justify-content:space-between;gap:1rem}
+.bar{height:8px;background:var(--gold);margin:.5rem 0}
+.sea{position:relative;height:180px;border-left:4px solid var(--gold);margin:1rem 0}
+.krill{position:absolute;left:1rem;font-size:2.2rem;transition:top .9s}
+li{margin:.3rem 0}
+button{transition:transform .15s,filter .15s;box-shadow:0 4px 0 #9a7420}
+button:hover:not(:disabled){filter:brightness(1.1);transform:translateY(-2px)}
+button:active:not(:disabled){transform:translateY(3px);box-shadow:none}
+input{transition:box-shadow .2s}input:focus{outline:none;box-shadow:0 0 0 4px #f2c14e55}
+.bar{transition:width .2s linear;border-radius:4px}
+#app>*{animation:rise .4s ease both}
+#app>:nth-child(2){animation-delay:.05s}#app>:nth-child(3){animation-delay:.1s}#app>:nth-child(n+4){animation-delay:.15s}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+.krill::after{content:'';display:block}.krill{animation:bob 1.8s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(8px) rotate(-8deg)}}
+#app [aria-live] h2{animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+.bub{position:fixed;bottom:-20px;border:1px solid #fff4;border-radius:50%;pointer-events:none;animation:up linear infinite}
+@keyframes up{to{transform:translateY(-110vh)}}
+#mute{position:fixed;right:.6rem;bottom:calc(.6rem + env(safe-area-inset-bottom,0px));width:auto;padding:.4rem .7rem}
+#rv{position:fixed;inset:0;z-index:5;background:#0a1430f2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.8rem;text-align:center;padding:1rem;overflow:hidden}
+#rv button{max-width:16rem}
+.card{width:10rem;height:10rem;border-radius:20px;background:#1f6fb2;display:grid;place-items:center;font-size:5rem}
+.shake{animation:shake .4s ease-in-out infinite}
+@keyframes shake{25%{transform:translateY(-8px) rotate(-6deg)}75%{transform:rotate(6deg)}}
+.flip{animation:flip .3s forwards}@keyframes flip{to{transform:rotateY(90deg) scale(1.1)}}
+.in{animation:in .5s cubic-bezier(.2,1.6,.4,1)}@keyframes in{from{transform:rotateY(-90deg)}}
+#rv i{position:absolute;left:50%;top:40%;width:8px;height:14px;pointer-events:none;animation:burst 1.8s ease-out forwards}
+@keyframes burst{60%{transform:translate(var(--x),var(--y)) rotate(400deg);opacity:1}to{transform:translate(var(--x),calc(var(--y) + 180px)) rotate(700deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.bub{display:none}}
+</style></head><body><main id="app"></main>
+<script>
+// each string: answer groups from common to rare, split by |
+const P=[['Scientific',20,'#7c3aed',{Uncommon:68,Rare:28,Epic:3.5,Legendary:.4,Chroma:.05,Secret:.0007}],['Chess',20,'#7b8085',{Uncommon:65,Rare:29.9,Epic:4.8,Legendary:.3,Chroma:.02}],['Lucky Numbers (Legacy)',777777,'#7c3aed',{Elite:100}],['Midieval',25,'#000',{Uncommon:50.8,Rare:41.1,Epic:7,Legendary:1,Chroma:.05,Secret:.0001}],['Sports',20,'#7c3aed',{Uncommon:59.4,Rare:36,Epic:4,Legendary:.5,Chroma:.05}],['Meme',25,'#e0ff00',{Uncommon:56.3,Rare:39.2,Epic:3.7,Legendary:.7,Chroma:.1,Secret:.0007}],['Weapons',25,'#000',{Uncommon:65,Rare:30,Epic:4.5,Legendary:.5,Chroma:.03}],['Emoji',20,'#fd0',{Uncommon:68,Rare:27,Epic:4.5,Legendary:.5,Chroma:.04}],['Animal',25,'#0f2',{Uncommon:55,Rare:40.9,Epic:3.4,Legendary:.6,Chroma:.08}],['Cosmic',20,'#7c3aed',{Uncommon:62.4,Rare:32,Epic:5,Legendary:.5,Chroma:.05}],['Food',25,'#7c3aed',{Uncommon:60,Rare:30,Epic:8,Legendary:2,Chroma:.04,Elite:.0067}]];
+// Mystical, Supreme and Secret odds from the shop screenshot, by pack index
+const X={0:[.0025,.01,.000666],1:[.001,.0075,.00003],3:[.001,.02,.0000666],4:[.005],5:[.002,.02,.000666],6:[.005,0,.00000999],7:[.0025,.03],8:[.008],9:[.004],10:[.003]};
+for(const i in X)['Mystical','Supreme','Secret'].forEach((r,j)=>{if(X[i][j])P[i][3][r]=X[i][j]});
+// Name:packIndex (no index = not in a pack)
+const D={
+Uncommon:"41:5,67:5,Alexander Fleming:0,Angel:7,Apple,Autumn Spirit,Bell,Black Cat,Boomerang:6,Bow And Arrow:6,Bycycle:4,Candy,Candy Cane,Cat:8,Catch:4,Comet:9,Corn,Cornucopia,Credit Card,Diamond,Dog:8,Earth:9,Egg Hunt,Four Leaf Clover,Gift,GothamChess:1,Hanami,Horse Racing:4,Katherine Johnson:0,Kite Flying,Ladybug,Laughing Hard:7,Leonida Boat,Leonida Gator,Leonida Patrol Car,Louis Pasteur:0,Lucky Penny,Mage:3,Magnus Carlsen:1,Meat:10,Michael Faraday:0,Mittens:1,Money Bag,Moon:9,Nerd:7,Nervous:7,Nicolaus Copernicus:0,Ocean Drive Palm,Pepper,Pig:8,Pumpkin,Punch:6,Salt:10,Scientist:3,Smiley Face:7,Snowboarding:4,Softball:4,Steak:5,Stocking,Vice Flamingo,Waffle:10,Wizard:3",
+Rare:"American Money,Amphora:6,Angel:7,Assasin:3,Astronaut:9,Bat,British Money,Cake,Cal Hampton,Camel:8,Charles Darwin:0,Chef:3,Chocolate Bar,Cosmic Cat:9,Dog Smelling Flowers,European Money,Fabiano Caruana:1,French Fries:10,Galileo Galilei:0,Garry Kasparov:1,Gingerbread Man,Golden Acorn,Hikaru Nakamura:1,Horse:8,Japanese Yen,Jester:3,Knife:6,Koala:8,Loving Face:7,Lucky Elephant,Nutcracker,Ping Pong:4,Planet:9,Popcorn:10,Real Dimez,Red Envelope,Rizz:5,Rosalind Franklin:0,Shield:6,Shocked:7,Smiley-Face:5,Swimming:4,Taco:10,Tennis:4,Thanksgiving Dinner,Toxic:7,Toy Train,Turkey Running,UwU:5,Vice News Chopper,Zombie",
+Epic:"Ada Lovelace:0,Bone,Checkmate,Chick Worker,Cosmic Jellyfish:9,Cow:8,Double-Chunk Chocolate Chip Cookie:5,Flying Money,Football:4,Guard:3,Leaves,Lucky Cat,Pancakes:10,Raul Bautista,Smirk:7,Sword:6,Workshop Elf",
+Legendary:"3rd Place Bronze,Cricket:4,Egg,Ghost,Gun:6,Hamburger:10,Jason Duval,Lion:8,Mewing:5,Mrs. Claus,Nikola Tesla:0,Prince:3,Rainbow,Skeleton,Soccer:4,Sunglasses:7,Turkey,Universal Dragon:9,Viswanathan Anand:1,Wishing Star",
+Chroma:"2nd Place Silver,4 Leaf Clover,Apple Pie,Aura Face:7,Baseball:4,Bishop,Black King,Blueberry Pie,Cherry Pie,Clown,Cupcake,Diamond Pie,Dog Companion,Dracula,Easter Bunny,Golden Pie,Golden Pumpkin,Golden Ticket,Golden Token,Hockey:4,King:3,Knight,Leprechaun,Lone Wolf:8,Lucky Dice,Marie Curie:0,Multiversal Dragon:9,Neon Brian Heder,Neon Cal Hampton,Neon Donald Carter,Neon Jason Duval,Neon Lucia Caminos,Neon Raul Bautista,Neon Real Dimez,Pawn:1,Peach Pie,Peppermint King,Pizza:10,Pumpkin Pie,Queen:3,Rook,Ski Lift:5,Skibidi Toilet:5,Spring Chick,Spring Fox,Spring Frog,Spring Lizard,Spring Peacock,Spring Whale,Strawberry Elephant:5,White King,Wielded Swords:6",
+"OG Chroma":"Cupcake,Multiversal Dragon:9,Pizza:10",Supreme:"Santa's Sleigh,North Pole Express,Squirrel,Acorn,Royal Guard,Sacrificed Rook,Troll,Sacrificed Queen,Timeless Astronaut,Flower Chick,Isaac Newton,Neil Astronaut,Alien Astronaut,Peace,Tired Annoyed,Doge,Panda Chicken,God Peeking Through Clouds,Stonehenge",Mystical:"Bonnie & Clyde Duo,Vice City,Neon Vice City,Cool Dog's Jetski,Spirit of Christmas,Shadow Devil,Roasted Turkey,Lucky Numbers,Forbidden King's Crown,Shark,UFO,Mango,1st Place Gold,Trophy,Space Invader,Albert Einstein,EazyIt,Bobby Fischer,EazyZ071,The TRUE Crown,Expensive Crown,Timmy the Moon,Dying Rose,Magic Wand,Rainbow Lollipop,Rickroll,Rainbow Panda,Rockstar,Golden Apple,Invisibility Cloak,Spring Sea Lion,Bruce Luck,67",Character:"Shadow Devil",Elite:"Lucky Numbers:2,Mustard:10,Turkey Gojo,Vacation","CHRISTMAS LIMITED":"Krampus,Santa Clause",Celestial:"North Star,Star of Bethlehem",Divine:"Golden Bell,Holiday Angel",Prismatic:"Aurora Borealis,Crystal Snowflake",Brilliant:"Witty Alien",Transcendent:"Father Time,Winter Solstice,Chun-Lee","GTA VI LIMITED":"Cool Dog",Admin:"EazyIt OG",Secret:"Mango Mustard,McDonald's",Snowy:"Abominable Snowman,Arctic Fox",Festive:"Jingle Wreath,Mistletoe",Blizzard:"Frost Giant,Ice Dragon",Frosted:"Frozen Penguin,Glacier Bear"};
+const B=Object.entries(D).flatMap(([r,l])=>l.split(',').map(x=>{const [n,p]=x.split(':');return{n,r,p:p===undefined?-1:+p}}));
+const names=f=>B.filter(f).map(x=>x.n).join(',');
+const basic=['Uncommon','Rare','Epic','Legendary'];
+P.push(['North Pole',25,'#c0392b',{Uncommon:60,Rare:30,Epic:7,Legendary:2.5,Chroma:.4,Secret:.1}]);
+['Stocking','Mittens','Gift','Bell','Candy Cane','Toy Train','Gingerbread Man','Nutcracker','Workshop Elf','Mrs. Claus','Golden Ticket','Peppermint King'].forEach(n=>{const x=B.find(y=>y.n==n&&y.p<0);if(x)x.p=11;else B.push({n,r:'Uncommon',p:11})});
+[['W.D. Gaster',0],['Green Gaster',5],['Forbidden King',3],['The Snowgrave',11]].forEach(([n,p])=>B.push({n,r:'Secret',p}));
+const Q=[
+["An EazyIt pack","animal,food|meme,emoji|chess,sports,cosmic|weapons,scientific,midieval,medieval|lucky numbers,lucky numbers legacy"],
+["A page on EazyIt","inventory,trade|auction house,chat,profile|spin wheel,clans,settings,gifting|crafting,stocks,news,pack open,admin|story mode,event play,pack simulator,packs and odds,user public profile"],
+["A blook rarity","legendary,rare,epic|uncommon,chroma|mystical,secret,supreme,elite|celestial,divine,prismatic,transcendent,admin,brilliant|blizzard,frosted,snowy,festive,character,og chroma,gta vi limited,christmas limited"],
+// blook answers ranked by how obvious the blook is, not by its rarity
+["An animal blook","dog,cat,pig|horse,cow,lion,koala,camel|bat,turkey,ladybug,frozen penguin,arctic fox|lone wolf,cosmic jellyfish,leonida gator,vice flamingo,glacier bear|strawberry elephant,spring peacock,spring lizard,spring whale,chick worker"],
+["A food or drink blook","pizza,apple,taco|hamburger,french fries,popcorn,waffle,pancakes|salt,meat,corn,pepper,candy cane,cake|steak,mustard,peach pie,mcdonalds,chocolate bar|mango mustard,diamond pie,double chunk chocolate chip cookie,cornucopia"],
+["A blook that is a person","chef,wizard,king,queen|scientist,astronaut,nikola tesla,magnus carlsen|hikaru nakamura,charles darwin,ada lovelace,jester|katherine johnson,rosalind franklin,viswanathan anand,fabiano caruana|jason duval,cal hampton,raul bautista,brian heder"],
+["A Christmas or winter blook","santa clause,gift,candy cane|stocking,bell,mrs claus,gingerbread man|nutcracker,toy train,mistletoe,workshop elf|krampus,golden ticket,peppermint king,jingle wreath|north pole express,spirit of christmas,winter solstice,abominable snowman,the snowgrave"],
+["A secret or odd blook","skibidi toilet,67,41|mewing,rizz,uwu|witty alien,turkey gojo,green gaster|wd gaster,mango mustard,forbidden king,the snowgrave|vacation,egg hunt,kite flying,eazyit og"]];
+// Generated blook questions: a group of blooks plus a letter or length rule
+// blooks by real supply on the Stocks page, most held first; anything after or missing is the most niche
+const nm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
+const SUP="Candy Cane,Mittens,Stocking,Bell,Gift,Workshop Elf,Nutcracker,Toy Train,Gingerbread Man,Leonida Patrol Car,Salt,Waffle,Meat,Leonida Gator,Magnus Carlsen,Ocean Drive Palm,GothamChess,Vice Flamingo,Leonida Boat,Diamond,Credit Card,Money Bag,Hikaru Nakamura,Garry Kasparov,Fabiano Caruana,French Fries,Popcorn,Taco,Cal Hampton,Real Dimez,Vice News Chopper,Pancakes,Turkey Running,Thanksgiving Dinner,Raul Bautista,Mrs. Claus,Checkmate,British Money,American Money,Japanese Yen,Egg Hunt,Hanami,European Money,Kite Flying,Cornucopia,Pepper,Apple,Autumn Spirit,Corn,Steak,41,67,Earth,Comet,Moon,Leaves,Boomerang,UwU,Punch,Rizz,Planet,Bow And Arrow,Smiley-Face,Cosmic Cat,Astronaut,Angel,Cake,Flying Money,Dog Smelling Flowers,Hamburger,Shield,Knife,Amphora,Chef,Nervous,Smiley Face,Assasin,Laughing Hard,Jester,Nerd,Cosmic Jellyfish,Shocked,Toxic,Loving Face,Chick Worker,Wizard,Lucky Numbers,Tennis,Double-Chunk Chocolate Chip Cookie,Ping Pong,Mage,Scientist,Swimming,Jason Duval,Sword,Guard,Snowboarding,Bycycle,Horse,Camel,Softball,Catch,Koala,Horse Racing,Turkey,Smirk,Dog,Cat,Pig,Mewing,Bonnie & Clyde Duo,Squirrel,Football,Acorn,Viswanathan Anand,Roasted Turkey,Charles Darwin,Rosalind Franklin,3rd Place Bronze,Cow,Golden Ticket,Galileo Galilei,Katherine Johnson,Peppermint King,Louis Pasteur,Nicolaus Copernicus,Michael Faraday,Alexander Fleming,Universal Dragon,Prince,Neon Lucia Caminos,Cherry Pie,Gun,Ada Lovelace,Lion,Peach Pie,Apple Pie,Egg,Sunglasses,Pizza,Soccer,Pumpkin Pie,Santa's Sleigh,North Pole Express,King,Lone Wolf,Neon Cal Hampton".split(',').map(nm),rank=n=>{const i=SUP.indexOf(nm(n));return i<0?999:i};
+const uniq=a=>[...new Map(a.map(x=>[nm(x.n),x.n])).values()];
+const ranked=a=>{const v=a.sort((x,y)=>rank(x)-rank(y)),g=['','','','',''];v.forEach((n,i)=>{const t=v.length>1?Math.ceil(i*4/(v.length-1)):4;g[t]+=(g[t]?',':'')+n});return g.join('|')};
+const G=[['An EazyIt blook',B],['A blook that is in a pack',B.filter(x=>x.p>=0)],['A blook that is not in any pack',B.filter(x=>x.p<0)],...P.map((p,i)=>[`A ${p[0]} Pack blook`,B.filter(x=>x.p==i)]),...Object.keys(D).map(r=>[`${/^[AEIOU]/.test(r)?"An":"A"} ${r} blook`,B.filter(x=>x.r==r)])].map(([t,a])=>[t,uniq(a)]);
+const L=[...'abcdefghijklmnopqrstuvwxyz'],U=c=>c.toUpperCase();
+const C=[...L.flatMap(c=>[[`starting with ${U(c)}`,n=>n[0]==c],[`ending with ${U(c)}`,n=>n.endsWith(c)],[`containing ${U(c)}`,n=>n.includes(c)],[`without any ${U(c)}`,n=>!n.includes(c)]]),
+...L.flatMap((a,i)=>L.slice(i+1).flatMap(b=>[[`containing both ${U(a)} and ${U(b)}`,n=>n.includes(a)&&n.includes(b)],[`containing neither ${U(a)} nor ${U(b)}`,n=>!n.includes(a)&&!n.includes(b)]])),
+...L.flatMap((a,i)=>L.slice(i+1).map(b=>[`starting with ${U(a)} or ${U(b)}`,n=>n[0]==a||n[0]==b])),
+...[4,5,6,7,8,9,10,11,12].flatMap(k=>[[`with ${k} or more letters`,n=>n.length>=k],[`with ${k} or fewer letters`,n=>n.length<=k]])];
+const all=[];G.forEach(([t,a],g)=>{const keys=a.map(nm);C.forEach(([rule,ok])=>{const m=a.filter((x,i)=>ok(keys[i]));if(m.length>2&&m.length<a.length)all.push([g,`${t} ${rule}`,m])})});
+for(let i=all.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[all[i],all[j]]=[all[j],all[i]]}
+all.length=Math.min(all.length,10000);
+let inv={};try{inv=JSON.parse(localStorage.inv3)||{}}catch(e){}
+const T=[["Uncommon",10,"#6fd36f"],["Epic",30,"#c18bff"],["Legendary",55,"#ffb13b"],["Chroma",80,"#4ef0f0"],["One in an Eazillion",100,"#f2c14e"]];
+const app=document.getElementById('app'),norm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,''),m=n=>(n*10).toLocaleString()+' m';
+let set,i,score,log,timer,best=0,tokens=500;
+try{best=+localStorage.best||0;tokens=+(localStorage.tok3??500)}catch(e){}
+function home(){app.innerHTML=`<h1>EazyIt Deep Dive 🦐</h1><p>7 prompts, 25 seconds each. The rarer your answer, the deeper you sink.</p><p>Best: ${m(best)}<br>Tokens: ${tokens}</p><button id="go">Start dive</button><p></p><button id="sh">Pack shop and inventory</button>`;go.onclick=start;sh.onclick=()=>shop('')}
+function shop(pull){app.innerHTML=`<h2>Packs</h2><p>Tokens: ${tokens}</p><div aria-live="polite">${pull}</div>${P.map((p,i)=>`<div style="border-top:8px solid ${p[2]};background:#14365e;border-radius:10px;padding:.8rem;margin:.8rem 0"><b>${p[0]} Pack</b><p style="font-size:.8rem">${Object.entries(p[3]).map(([r,o])=>r+' '+o.toLocaleString('en',{maximumFractionDigits:8})+'%').join(', ')}</p>${B.filter(x=>x.p==i&&x.r=='Secret').map(x=>`<p style="font-size:.8rem">Secret blook: <b>${x.n}</b></p>`).join('')}<button data-i="${i}" ${tokens<p[1]?'disabled style="opacity:.5"':''}>Open for ${p[1]} tokens</button></div>`).join('')}<h2>Your blooks</h2><ul>${Object.entries(inv).map(([k,v])=>`<li>${k} ×${v}</li>`).join('')||'<li>Nothing yet. Open a pack.</li>'}</ul><button id="back">Back</button>`;
+back.onclick=home;app.querySelectorAll('[data-i]').forEach(el=>el.onclick=()=>{const i=+el.dataset.i,cost=P[i][1];if(tokens<cost)return;tokens-=cost;const of=r=>{const a=B.filter(x=>x.p==i&&x.r==r);return a.length?a:B.filter(x=>x.r==r&&x.p<0&&x.n!='Shadow Devil')};const odds=Object.entries(P[i][3]).filter(([r])=>of(r).length);let n=Math.random()*odds.reduce((a,o)=>a+o[1],0),j=0;while(n>=odds[j][1])n-=odds[j++][1];const r=odds[j][0],pool=of(r),x=pool[Math.random()*pool.length|0],k=`${x.n} (${r})`;inv[k]=(inv[k]||0)+1;try{localStorage.tok3=tokens;localStorage.inv3=JSON.stringify(inv)}catch(e){}shop(`<h2>${k}</h2>`);scrollTo(0,0)})}
+// 7 fresh questions per dive, each from a different blook group; asked ones are not repeated until the page reloads
+let used=new Set();
+function start(){const seen=new Set();set=[];for(const q of all){if(set.length==6)break;if(used.has(q[1])||seen.has(q[0]))continue;seen.add(q[0]);used.add(q[1]);set.push([q[1],ranked([...q[2]])])}set.push(Q[Math.random()*Q.length|0]);all.sort(()=>Math.random()-.5);i=score=0;log=[];ask()}
+function ask(){let left=25;const [p]=set[i];
+app.innerHTML=`<div class="row"><span>${i+1} of 7</span><span>${m(score)}</span><span id="t">25s</span></div><div class="bar" id="b"></div><h2>${p}</h2><form id="f"><input id="a" autocomplete="off" aria-label="Your answer" placeholder="Type an answer"><button>Dive</button></form><p id="msg" aria-live="polite"></p>`;
+a.focus();f.onsubmit=e=>{e.preventDefault();const k=norm(a.value).replace(/packs?$/,'')||norm(a.value);if(!k)return;
+const [g,word]=match(set[i][1],k);
+if(g<0){msg.textContent='Not on the list. Check spelling or try another.';return}done(g,word)};
+const end=Date.now()+25000;timer=setInterval(()=>{left=Math.max(0,Math.ceil((end-Date.now())/1000));t.textContent=left+'s';b.style.width=left*4+'%';if(!left)done(-1,'')},200)}
+// Autocorrect: exact match first, else the closest answer within 1 or 2 typos
+function dist(a,b){let p=[...Array(b.length+1).keys()],q;for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++){c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]!=b[j-1]));if(q&&j>1&&a[i-1]==b[j-2]&&a[i-2]==b[j-1])c[j]=Math.min(c[j],q[j-2]+1)}q=p;p=c}return p[b.length]}
+function match(list,k){let res=[-1,''],low=9;list.split('|').forEach((grp,g)=>grp.split(',').filter(Boolean).forEach(w=>{const n=norm(w),d=Math.min(...[n,n.replace(/packs?$/,'')||n,n+'s'].map(v=>v===k?0:dist(k,v)));if(d<low&&d<=(k.length>7?2:k.length>3?1:0)){low=d;res=[g,w]}}));return res}
+function done(g,ans){clearInterval(timer);const [name,pts,col]=g<0?["Out of time",0,"#aab4d4"]:T[g];const before=score;score+=pts;
+log.push([set[i][0],ans.replace(/[<>&]/g,''),name,pts,col]);
+const rare=set[i][1].split('|').pop().split(',').slice(0,3).join(', ');
+app.innerHTML=`<h2 style="color:${col}">${name}</h2><p>+${pts} points</p><div class="sea"><div class="krill" id="k" style="top:${before/700*140}px">🦐</div></div><p>Depth: ${m(score)}<br>One in an Eazillion answers: ${rare}</p><button id="n">${i<6?'Next prompt':'See results'}</button>`;
+setTimeout(()=>k.style.top=score/700*140+'px',50);n.onclick=()=>++i<7?ask():results();n.focus()}
+function results(){const won=Math.round(score/5);tokens+=won;best=Math.max(best,score);
+try{localStorage.best=best;localStorage.tok3=tokens}catch(e){}
+app.innerHTML=`<h1>${m(score)}</h1><p>You earned ${won} tokens.</p><ul>${log.map(l=>`<li>${l[0]}: ${l[1]||'no answer'} <b style="color:${l[4]}">${l[2]} +${l[3]}</b></li>`).join('')}</ul><button id="go">Dive again</button><p></p><button id="h">Shop and menu</button>`;go.onclick=start;h.onclick=home}
+// sounds are synthesized, so nothing has to download
+let ac,muted=false;
+function unlock(){try{if(navigator.audioSession)navigator.audioSession.type='playback';ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state!='running')ac.resume()}catch(e){}}
+['pointerdown','touchend','keydown'].forEach(t=>document.addEventListener(t,unlock,true));
+function note(freq,at=0,len=.25,vol=.08){if(muted)return;vol*=3;try{unlock();const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+at;o.frequency.value=freq;g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(vol,s+.02);g.gain.exponentialRampToValueAtTime(.0001,s+len);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+len)}catch(e){}}
+const chime=n=>[523,659,784,1047,1319].slice(0,n).forEach((f,i)=>note(f,i*.09,.45));
+const done0=done,shop0=shop,results0=results;
+done=(g,ans)=>{done0(g,ans);g<0?(note(220,0,.4),note(165,.15,.5)):chime(g+1)};
+shop=pull=>{shop0(pull);if(pull)reveal(pull.replace(/<[^>]+>/g,''))};
+const RC={Uncommon:'#2fbf5f',Rare:'#3b82f6',Epic:'#8b5cf6',Legendary:'#f59e0b',Chroma:'#06b6d4',Mystical:'#d946ef',Supreme:'#ef4444',Secret:'#111827',Elite:'#ca8a04'};
+let lastPack;document.addEventListener('click',e=>{const x=e.target.closest('[data-i]');if(x)lastPack=x.dataset.i},true);
+function reveal(k){const m=k.match(/^(.*) \((.*)\)$/),name=m[1],r=m[2],c=RC[r]||'#c0392b',o=document.createElement('div');o.id='rv';o.setAttribute('role','dialog');o.innerHTML=`<div class="card shake">📦</div><p>Opening...</p>`;document.body.append(o);const card=o.firstChild;
+[0,.3,.6,.9].forEach(t=>note(150+t*120,t,.15));
+setTimeout(()=>card.className='card flip',1200);
+setTimeout(()=>{card.className='card in';card.textContent='🌟';card.style.boxShadow=`0 0 45px ${c}`;o.lastChild.innerHTML=`<b style="font-size:1.6rem">${name}</b><br><span style="background:${c};border-radius:99px;padding:.2rem .9rem">${r}</span>`;
+const a=document.createElement('button'),b=document.createElement('button');a.textContent='Open another';b.textContent='View inventory';
+b.onclick=()=>{o.remove();const h=[...app.querySelectorAll('h2')].pop();h.scrollIntoView()};
+a.onclick=()=>{o.remove();const p=app.querySelector(`[data-i="${lastPack}"]`);if(p)p.click()};a.disabled=!app.querySelector(`[data-i="${lastPack}"]:not(:disabled)`);o.append(a,b);a.focus();
+for(let i=0;i<90;i++){const f=document.createElement('i'),g=Math.random()*6.28,d=80+Math.random()*220;f.style.cssText=`background:${[c,'#f2c14e','#ff6fd8','#4ef0f0','#fff'][i%5]};--x:${Math.cos(g)*d}px;--y:${Math.sin(g)*d}px;animation-delay:${Math.random()*.15}s`;o.append(f)}
+chime(r=='Uncommon'?2:r=='Rare'?3:r=='Epic'?4:5)},1500)}
+results=()=>{results0();chime(5)};
+document.addEventListener('click',e=>{if(e.target.closest('button'))note(440,0,.08,.04)});
+document.addEventListener('submit',()=>{const x=document.getElementById('msg');if(x&&x.textContent)note(180,0,.2)});
+for(let i=0;i<14;i++){const d=document.createElement('div'),z=4+Math.random()*10;d.className='bub';d.style.cssText=`left:${Math.random()*95}%;width:${z}px;height:${z}px;animation-duration:${7+Math.random()*9}s;animation-delay:-${Math.random()*9}s`;document.body.append(d)}
+const mb=document.createElement('button');mb.id='mute';mb.textContent='🔊';mb.setAttribute('aria-label','Toggle sound');mb.onclick=()=>{muted=!muted;mb.textContent=muted?'🔇':'🔊'};document.body.append(mb);
+home();
+</script></body></html>
