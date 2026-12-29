@@ -34,8 +34,9 @@ input{transition:box-shadow .2s}input:focus{outline:none;box-shadow:0 0 0 4px #f
 .bub{position:fixed;bottom:-20px;border:1px solid #fff4;border-radius:50%;pointer-events:none;animation:up linear infinite}
 @keyframes up{to{transform:translateY(-110vh)}}
 #mute{position:fixed;right:.6rem;bottom:calc(.6rem + env(safe-area-inset-bottom,0px));width:auto;padding:.4rem .7rem}
-#rv{position:fixed;inset:0;z-index:5;background:#0a1430f2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.8rem;text-align:center;padding:1rem;overflow:hidden}
+#rv{position:fixed;inset:0;z-index:5;background:#0a1430;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.8rem;text-align:center;padding:1rem;overflow:hidden}
 #rv button{max-width:16rem}
+body:has(#rv) #app{visibility:hidden}
 .card{width:10rem;height:10rem;border-radius:20px;background:#1f6fb2;display:grid;place-items:center;font-size:5rem}
 .shake{animation:shake .4s ease-in-out infinite}
 @keyframes shake{25%{transform:translateY(-8px) rotate(-6deg)}75%{transform:rotate(6deg)}}
@@ -60,6 +61,9 @@ Legendary:"3rd Place Bronze,Cricket:4,Egg,Ghost,Gun:6,Hamburger:10,Jason Duval,L
 Chroma:"2nd Place Silver,4 Leaf Clover,Apple Pie,Aura Face:7,Baseball:4,Bishop,Black King,Blueberry Pie,Cherry Pie,Clown,Cupcake,Diamond Pie,Dog Companion,Dracula,Easter Bunny,Golden Pie,Golden Pumpkin,Golden Ticket,Golden Token,Hockey:4,King:3,Knight,Leprechaun,Lone Wolf:8,Lucky Dice,Marie Curie:0,Multiversal Dragon:9,Neon Brian Heder,Neon Cal Hampton,Neon Donald Carter,Neon Jason Duval,Neon Lucia Caminos,Neon Raul Bautista,Neon Real Dimez,Pawn:1,Peach Pie,Peppermint King,Pizza:10,Pumpkin Pie,Queen:3,Rook,Ski Lift:5,Skibidi Toilet:5,Spring Chick,Spring Fox,Spring Frog,Spring Lizard,Spring Peacock,Spring Whale,Strawberry Elephant:5,White King,Wielded Swords:6",
 "OG Chroma":"Cupcake,Multiversal Dragon:9,Pizza:10",Supreme:"Santa's Sleigh,North Pole Express,Squirrel,Acorn,Royal Guard,Sacrificed Rook,Troll,Sacrificed Queen,Timeless Astronaut,Flower Chick,Isaac Newton,Neil Astronaut,Alien Astronaut,Peace,Tired Annoyed,Doge,Panda Chicken,God Peeking Through Clouds,Stonehenge",Mystical:"Bonnie & Clyde Duo,Vice City,Neon Vice City,Cool Dog's Jetski,Spirit of Christmas,Shadow Devil,Roasted Turkey,Lucky Numbers,Forbidden King's Crown,Shark,UFO,Mango,1st Place Gold,Trophy,Space Invader,Albert Einstein,EazyIt,Bobby Fischer,EazyZ071,The TRUE Crown,Expensive Crown,Timmy the Moon,Dying Rose,Magic Wand,Rainbow Lollipop,Rickroll,Rainbow Panda,Rockstar,Golden Apple,Invisibility Cloak,Spring Sea Lion,Bruce Luck,67",Character:"Shadow Devil",Elite:"Lucky Numbers:2,Mustard:10,Turkey Gojo,Vacation","CHRISTMAS LIMITED":"Krampus,Santa Clause",Celestial:"North Star,Star of Bethlehem",Divine:"Golden Bell,Holiday Angel",Prismatic:"Aurora Borealis,Crystal Snowflake",Brilliant:"Witty Alien",Transcendent:"Father Time,Winter Solstice,Chun-Lee","GTA VI LIMITED":"Cool Dog",Admin:"EazyIt OG",Secret:"Mango Mustard,McDonald's",Snowy:"Abominable Snowman,Arctic Fox",Festive:"Jingle Wreath,Mistletoe",Blizzard:"Frost Giant,Ice Dragon",Frosted:"Frozen Penguin,Glacier Bear"};
 const B=Object.entries(D).flatMap(([r,l])=>l.split(',').map(x=>{const [n,p]=x.split(':');return{n,r,p:p===undefined?-1:+p}}));
+// zero owners on the Stocks page, so not in the game
+const GONE=new Set(`Isaac Newton,Albert Einstein,EazyIt,Witty Alien,Black King,Rook,Knight,Bobby Fischer,EazyZ071,McDonald's,Krampus,Cupcake,Winter Solstice,Father Time,Arctic Fox,Abominable Snowman,Jingle Wreath,Mistletoe,Frost Giant,Ice Dragon,Frozen Penguin,Dog Companion,Neon Vice City,Cool Dog's Jetski,Neon Brian Heder,Neon Raul Bautista,Blueberry Pie,Golden Pie,Shadow Devil,The TRUE Crown,Expensive Crown,Vacation,Timmy the Moon,Neil Astronaut,Alien Astronaut,Peace,Tired Annoyed,Dying Rose,Magic Wand,Rainbow Lollipop,Doge,Rickroll,Lucky Dice,Wishing Star,Rainbow,Golden Acorn,Ladybug,Four Leaf Clover,Panda Chicken,Pumpkin,Chocolate Bar,Ghost,Dracula,Golden Pumpkin,Rainbow Panda,Rockstar,Golden Apple,Invisibility Cloak,Spring Sea Lion,Spring Frog,Spring Whale,Spring Lizard,Spring Peacock,Spring Chick,God Peeking Through Clouds,Stonehenge,Easter Bunny,Bruce Luck,Golden Token,2nd Place Silver,4 Leaf Clover`.split(','));
+for(let k=B.length-1;k>=0;k--)if(GONE.has(B[k].n))B.splice(k,1);
 const names=f=>B.filter(f).map(x=>x.n).join(',');
 const basic=['Uncommon','Rare','Epic','Legendary'];
 P.push(['North Pole',25,'#c0392b',{Uncommon:60,Rare:30,Epic:7,Legendary:2.5,Chroma:.4,Secret:.1}]);
@@ -115,6 +119,53 @@ Neon:Neon Lucia Caminos,Neon Jason Duval,Neon Cal Hampton,Neon Real Dimez,Neon R
 plant or nature:Leaves,Autumn Spirit,Ocean Drive Palm,Acorn,Golden Acorn,Dying Rose,Mistletoe,Four Leaf Clover,Hanami,Cornucopia,Stonehenge,Rainbow`.split('\n').map(l=>{const [t,v]=l.split(':');return[`${/^[aeiou]/i.test(t)?'An':'A'} ${t} blook`,v.split(',')]});
 P.forEach((p,i)=>i!=2&&CATS.push([`${/^[AEIOU]/.test(p[0])?'An':'A'} ${p[0]} Pack blook`,uniq(B.filter(x=>x.p==i))]));
 ['Uncommon','Rare','Epic','Legendary','Chroma','Mystical','Supreme'].forEach(r=>CATS.push([`${/^[AEIOU]/.test(r)?'An':'A'} ${r} blook`,uniq(B.filter(x=>x.r==r))]));
+// extra real categories and pack + rarity combos
+`pet:Dog,Cat,Horse,Dog Companion,Cool Dog,Doge,Black Cat,Lucky Cat,Cosmic Cat
+farm animal:Pig,Cow,Horse,Turkey,Chick Worker,Spring Chick
+wild animal:Lion,Lone Wolf,Koala,Camel,Squirrel,Shark,Glacier Bear,Arctic Fox,Spring Fox,Leonida Gator,Bat
+cat or dog:Cat,Dog,Black Cat,Cosmic Cat,Lucky Cat,Doge,Cool Dog,Dog Companion,Dog Smelling Flowers
+flying:Bat,UFO,Comet,Vice Flamingo,Universal Dragon,Multiversal Dragon,Ice Dragon,Santa's Sleigh,Vice News Chopper,Holiday Angel,Ladybug
+breakfast:Pancakes,Waffle,Egg,Apple,Meat
+fast food:Pizza,Hamburger,French Fries,Taco,Popcorn
+baked treat:Cake,Cupcake,Apple Pie,Cherry Pie,Peach Pie,Pumpkin Pie,Blueberry Pie,Gingerbread Man,Pancakes,Waffle,Double-Chunk Chocolate Chip Cookie
+Thanksgiving:Turkey,Turkey Running,Turkey Gojo,Roasted Turkey,Thanksgiving Dinner,Cornucopia,Pumpkin Pie,Corn,Autumn Spirit,Leaves,Acorn
+autumn:Leaves,Acorn,Golden Acorn,Pumpkin,Autumn Spirit,Corn,Cornucopia,Apple
+Halloween:Ghost,Skeleton,Zombie,Dracula,Pumpkin,Black Cat,Bat,Candy
+Easter:Easter Bunny,Egg Hunt,Egg,Spring Chick,Flower Chick
+Christmas gift or toy:Gift,Toy Train,Stocking,Nutcracker,Candy Cane,Magic Wand,Kite Flying,Boomerang
+North Pole:Santa Clause,Mrs. Claus,Workshop Elf,Santa's Sleigh,North Pole Express,North Star,Frozen Penguin
+cold:Ice Dragon,Frost Giant,Glacier Bear,Arctic Fox,Frozen Penguin,Abominable Snowman,Crystal Snowflake,Snowboarding,Ski Lift
+sky:Moon,Comet,Planet,North Star,Rainbow,Aurora Borealis,Wishing Star,Star of Bethlehem,God Peeking Through Clouds
+shiny:Diamond,Diamond Pie,Crystal Snowflake,North Star,Golden Bell,Golden Ticket,Golden Token,Trophy,Lucky Penny
+food blook with a color:Blueberry Pie,Golden Apple,Golden Pie,Golden Pumpkin,Green Gaster
+ball sport:Football,Soccer,Baseball,Softball,Tennis,Cricket,Ping Pong,Catch,Hockey
+outdoor activity:Kite Flying,Egg Hunt,Snowboarding,Swimming,Horse Racing,Ski Lift,Bycycle,Hanami
+award:Trophy,3rd Place Bronze,2nd Place Silver,1st Place Gold,Golden Ticket
+ranged weapon:Gun,Bow And Arrow,Boomerang,Space Invader
+medieval:Sword,Shield,Knife,Jester,Wizard,Mage,Prince,King,Queen,Guard,Royal Guard,Knight,Amphora
+crown or royalty item:The TRUE Crown,Expensive Crown,Forbidden King's Crown,King,Queen,Peppermint King
+singer or music:Real Dimez,Rickroll,Rockstar,Neon Real Dimez,Jingle Wreath
+internet:Skibidi Toilet,Rickroll,Doge,UwU,Rizz,Mewing,41,67,GothamChess
+number:41,67,Lucky Numbers,1st Place Gold,2nd Place Silver,3rd Place Bronze,4 Leaf Clover
+scary:Shadow Devil,Zombie,Dracula,Skeleton,Krampus,Ghost,Shark,Troll,Clown
+friendly person:Santa Clause,Mrs. Claus,Chef,Holiday Angel,Angel,Scientist,Astronaut
+astronaut:Astronaut,Alien Astronaut,Timeless Astronaut,Neil Astronaut
+alien or space creature:Witty Alien,UFO,Space Invader,Alien Astronaut,Cosmic Jellyfish,Cosmic Cat,Universal Dragon
+round:Earth,Moon,Planet,Football,Soccer,Baseball,Softball,Tennis,Lucky Penny,Golden Token
+wearable:Sunglasses,Mittens,Stocking,Invisibility Cloak,Cal Hampton,Dog Companion
+Vice City:Vice City,Neon Vice City,Vice Flamingo,Vice News Chopper,Ocean Drive Palm,Leonida Boat,Leonida Gator,Leonida Patrol Car,Jason Duval
+mathematician or inventor:Ada Lovelace,Katherine Johnson,Nikola Tesla,Isaac Newton,Albert Einstein,Galileo Galilei`.split('\n').forEach(l=>{const [t,v]=l.split(':');CATS.push([`${/^[aeiou]/i.test(t)?'An':'A'} ${t} blook`,v.split(',')])});
+P.forEach((p,i)=>['Uncommon','Rare','Epic','Legendary','Chroma'].forEach(r=>{const a=uniq(B.filter(x=>x.p==i&&x.r==r));if(a.length>2)CATS.push([`${/^[AEIOU]/.test(r)?'An':'A'} ${r} blook in the ${p[0]} Pack`,a])}));
+[20,25].forEach(c=>CATS.push([`A blook from a ${c}-token pack`,uniq(B.filter(x=>x.p>=0&&P[x.p][1]==c))]));
+CATS.push(['A blook that is not in any pack',uniq(B.filter(x=>x.p<0))],['Any EazyIt blook',uniq(B)]);
+const med=CATS.find(c=>c[0]=='A medieval blook');med[1]=[...new Set([...med[1],...B.filter(b=>b.p==3).map(b=>b.n),"Forbidden King's Crown",'Forbidden King'])];
+CATS.forEach(c=>c[1]=c[1].filter(n=>B.some(b=>b.n===n)));
+for(let k=CATS.length-1;k>=0;k--)if(CATS[k][1].length<3)CATS.splice(k,1);
+Q.splice(3); // the old hand-written blook prompts are covered by the categories
+// pair real categories ("A pie or pet blook") up to 1,000 questions
+const TH=CATS.filter(c=>!/Pack|pack|Uncommon|Rare|Epic|Legendary|Chroma|Mystical|Supreme|Any| or /.test(c[0])).map(([t,a])=>[t.replace(/^An? /,'').replace(/ blook$/,''),a]).filter(c=>!c[0].includes('blook'));
+const PAIRS=[];TH.forEach(([a,u],i)=>TH.slice(i+1).forEach(([b,v])=>{const n=[...new Set([...u,...v])];if(n.length>=Math.max(u.length,v.length)+2)PAIRS.push([`${/^[aeiou]/i.test(a)?'An':'A'} ${a} or ${b} blook`,n])}));
+let h=7;while(CATS.length+Q.length<1000&&PAIRS.length){h=(h*48271)%2147483647;CATS.push(PAIRS.splice(h%PAIRS.length,1)[0])}
 const all=CATS.map(([t,a],g)=>[g,t,a]);
 const seeded=a=>()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296},rnd=seeded(7);
 for(let i=all.length-1;i>0;i--){const j=rnd()*(i+1)|0;[all[i],all[j]]=[all[j],all[i]]}
@@ -140,7 +191,7 @@ function dist(a,b){let p=[...Array(b.length+1).keys()],q;for(let i=1;i<=a.length
 function match(list,k){let res=[-1,''],low=9;list.split('|').forEach((grp,g)=>grp.split(',').filter(Boolean).forEach(w=>{const n=norm(w),d=Math.min(...[n,n.replace(/packs?$/,'')||n,n+'s'].map(v=>v===k?0:dist(k,v)));if(d<low&&d<=0){low=d;res=[g,w]}}));return res}
 function done(g,ans){clearInterval(timer);const [name,pts,col]=g<0?["Out of time",0,"#aab4d4"]:T[g];const before=score;score+=pts;
 log.push([set[i][0],ans.replace(/[<>&]/g,''),name,pts,col]);
-const rare=set[i][1].split('|').pop().split(',').slice(0,3).join(', ');
+const rare=set[i][1].split('|')[4]||'none on this prompt';
 app.innerHTML=`<h2 style="color:${col}">${name}</h2><p>+${pts} points</p><div class="sea"><div class="krill" id="k" style="top:${before/700*140}px">🦐</div></div><p>Depth: ${m(score)}<br>One in an Eazillion answers: ${rare}</p><button id="n">${i<6?'Next prompt':'See results'}</button>`;
 setTimeout(()=>k.style.top=score/700*140+'px',50);n.onclick=()=>++i<7?ask():results();n.focus()}
 function results(){const won=Math.round(score/5);tokens+=won;best=Math.max(best,score);
@@ -157,13 +208,13 @@ done=(g,ans)=>{done0(g,ans);g<0?(note(220,0,.4),note(165,.15,.5)):chime(g+1)};
 shop=pull=>{shop0(pull);if(pull)reveal(pull.replace(/<[^>]+>/g,''))};
 const RC={Uncommon:'#2fbf5f',Rare:'#3b82f6',Epic:'#8b5cf6',Legendary:'#f59e0b',Chroma:'#06b6d4',Mystical:'#d946ef',Supreme:'#ef4444',Secret:'#111827',Elite:'#ca8a04'};
 let lastPack;document.addEventListener('click',e=>{const x=e.target.closest('[data-i]');if(x)lastPack=x.dataset.i},true);
-function card_(icon,wait,name,label,c,n,btns){const o=document.createElement('div');o.id='rv';o.setAttribute('role','dialog');o.innerHTML=`<div class="card shake">${icon}</div><p>${wait}</p>`;document.body.append(o);const card=o.firstChild;
-[0,.3,.6,.9].forEach(t=>note(150+t*120,t,.15));
-setTimeout(()=>card.className='card flip',1200);
+function card_(icon,wait,name,label,c,n,btns,sh=3){const ms=sh*400;const o=document.createElement('div');o.id='rv';o.setAttribute('role','dialog');o.innerHTML=`<div class="card shake">${icon}</div><p>${wait}</p>`;document.body.append(o);const card=o.firstChild;
+card.style.animationIterationCount=sh;for(let k=0;k<sh;k++)note(180+k*60,k*.4,.15);
+setTimeout(()=>card.className='card flip',ms);
 setTimeout(()=>{card.className='card in';card.textContent='\ud83c\udf1f';card.style.boxShadow=`0 0 45px ${c}`;o.lastChild.innerHTML=`<b style="font-size:1.6rem">${name}</b><br><span style="background:${c};color:#0a1430;font-weight:800;border-radius:99px;padding:.2rem .9rem">${label}</span>`;
 btns.forEach(([t,fn,off])=>{const x=document.createElement('button');x.textContent=t;x.disabled=!!off;x.onclick=()=>{o.remove();fn()};o.append(x)});o.querySelector('button:not(:disabled)').focus();
 for(let i=0;i<90;i++){const f=document.createElement('i'),g=Math.random()*6.28,d=80+Math.random()*220;f.style.cssText=`background:${[c,'#f2c14e','#ff6fd8','#4ef0f0','#fff'][i%5]};--x:${Math.cos(g)*d}px;--y:${Math.sin(g)*d}px;animation-delay:${Math.random()*.15}s`;o.append(f)}
-chime(n)},1500)}
+chime(n)},ms+300)}
 results=()=>{results0();chime(5)};
 document.addEventListener('click',e=>{if(e.target.closest('button'))note(440,0,.08,.04)});
 document.addEventListener('submit',()=>{const x=document.getElementById('msg');if(x&&x.textContent)note(180,0,.2)});
@@ -172,13 +223,21 @@ const mb=document.createElement('button');mb.id='mute';mb.textContent='🔊';mb.
 function reveal(k){const m=k.match(/^(.*) \((.*)\)$/),name=m[1],r=m[2],p=()=>app.querySelector(`[data-i="${lastPack}"]`);
 card_('\ud83d\udce6','Opening...',name,r,RC[r]||'#c0392b',r=='Uncommon'?2:r=='Rare'?3:r=='Epic'?4:5,[['Open another',()=>p().click(),p().disabled],['View inventory',()=>[...app.querySelectorAll('h2')].pop().scrollIntoView()]])}
 const done1=done;done=(g,ans)=>{const m0=muted;muted=true;done1(g,ans);muted=m0;const l=log[log.length-1];if(daily)save();
-card_('\ud83e\udd90','Diving...',l[1]||'No answer',`${l[2]} +${l[3]}`,l[4],g<0?1:g+1,[['Continue',()=>{}]])};
+const ez=set[i][1].split('|')[4];card_('\ud83e\udd90','Diving...',(l[1]||'No answer')+(ez?`</b><br><small>One in an Eazillion was: ${ez}</small><b>`:''),`${l[2]} +${l[3]} · ${m(score)}`,l[4],g<0?1:g+1,[[i<6?'Next prompt':'See results',()=>document.getElementById('n').click()]],g<0?1:g+2)};
 // daily: one dive per date, same questions for everyone; unlimited: any time
 let daily=false;const unlimited=start,day=()=>{const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()},base=[...all];
 let today=day();
 const saved=()=>{try{const v=JSON.parse(localStorage.daily);return v.d==day()?v:null}catch(e){return null}};
 let mem=null;const save=()=>{mem={d:today,score,log};try{localStorage.daily=JSON.stringify(mem)}catch(e){}};
-const solo=([p,a])=>{const g=a.split('|'),top=g[4].split(',').filter(Boolean);if(top.length>1){g[4]=top.pop();g[3]+=(g[3]?',':'')+top}return[p,g.join('|')]};
+const LOW=['Uncommon','Rare','Epic','Legendary','Chroma','OG Chroma'];
+const solo=([p,a])=>{const g=a.split('|').map(x=>x.split(',').filter(Boolean));g[3].push(...g[4].splice(0));
+const c=g.flat().filter(n=>{const x=B.filter(y=>y.n===n);return x.length&&x.every(y=>!LOW.includes(y.r))});
+// every question gets one: a special blook if any fits, else one of the least held answers
+let pool=c;const w=g.flat();
+if(!pool.length)pool=B.some(x=>w.includes(x.n))?[...w].sort((x,y)=>rank(y)-rank(x)).slice(0,Math.ceil(w.length/3)):[...g].reverse().find(l=>l.length);
+const pick=pool[daily?[...p].reduce((h,ch)=>(h*31+ch.charCodeAt(0))>>>0,today)%pool.length:Math.random()*pool.length|0];
+g.forEach(l=>{const i=l.indexOf(pick);if(i>=0)l.splice(i,1)});g[4]=[pick];
+return[p,g.map(x=>x.join(',')).join('|')]};
 start=()=>{daily=false;const m0=ask;ask=()=>{};unlimited();ask=m0;set=set.map(solo);ask()};
 function startDaily(){today=day();const v=saved()||(mem&&mem.d==today?mem:null),r=seeded(today),seen=new Set();daily=true;set=[];
 while(set.length<6){const q=base[r()*base.length|0];if(seen.has(q[0]))continue;seen.add(q[0]);set.push([q[1],ranked([...q[2]])])}
@@ -200,10 +259,12 @@ const startDaily1=startDaily;startDaily=()=>{startDaily1();paint(zone());if(i>=7
 const done2=done;done=(g,a)=>{done2(g,a);paint(zone())};
 const home1=home;home=()=>{home1();paint(0);const have=new Set(Object.keys(inv).map(k=>k.replace(/ \([^)]*\)$/,''))).size,all_=new Set(B.map(x=>x.n)).size,p=document.createElement('p');p.innerHTML=`Daily streak: 🔥 ${streak()}<br>Collection: ${have} of ${all_} blooks<span class="bar" style="display:block;width:${Math.max(1,have/all_*100)}%"></span>`;dy.before(p)};
 setInterval(()=>{const x=document.getElementById('t');if(x&&parseInt(x.textContent)<=5&&parseInt(x.textContent)>0&&!document.getElementById('rv'))note(880,0,.08,.05)},1000);
-// "Did you mean" from every real blook, so it never hints which ones count
-document.addEventListener('submit',()=>{const x=document.getElementById('msg'),inp=document.getElementById('a');if(!x||!x.textContent)return;const k=norm(inp.value);let best_=null,low=99;
-[...B.map(b=>b.n),...Q.flatMap(q=>q[1].split(/[|,]/))].filter(Boolean).forEach(n=>{const v=norm(n);if(v===k)return;const d=k.length>3&&v.startsWith(k)?1:dist(k,v);if(d<low){low=d;best_=n}});
-if(!best_||low>Math.max(1,Math.floor(k.length/3)))return;const b=B.find(y=>y.n===best_),y=document.createElement('button');y.type='button';y.style.marginTop='.5rem';
-y.textContent=`Did you mean ${best_}?${b?` (${b.r}${b.p>=0?', '+P[b.p][0]+' Pack':''})`:''}`;y.onclick=()=>{inp.value=best_;document.getElementById('f').requestSubmit()};x.textContent='Not on this list.';x.append(y)});
+// "Did you mean" only for a near typo or part of a name, and only answers that count here
+function suggest(list,text){const k=norm(text);if(k.length<3)return null;const words=list.split(/[|,]/).filter(Boolean);
+const part=words.filter(w=>w.split(/[ -]/).some(p=>norm(p)===k)||(k.length>3&&norm(w).startsWith(k)));if(part.length)return part[0];
+const max=k.length>8?2:k.length>3?1:0;return max&&words.find(w=>dist(k,norm(w))<=max)||null}
+document.addEventListener('submit',()=>{const x=document.getElementById('msg'),inp=document.getElementById('a');if(!x||!x.textContent)return;const w=suggest(set[i][1],inp.value);
+if(!w){x.textContent=`"${inp.value}" doesn't count for this one. Try another.`;return}
+const y=document.createElement('button'),b=B.find(z=>norm(z.n)===norm(w));y.type='button';y.style.marginTop='.5rem';y.textContent=`Did you mean ${b?b.n+' ('+b.r+')':w}?`;y.onclick=()=>{inp.value=w;document.getElementById('f').requestSubmit()};x.textContent='';x.append(y)});
 home();
 </script></body></html>
